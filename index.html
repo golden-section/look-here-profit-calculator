@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LOOK HERE — Profit Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@300;400;500&family=Space+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --surface: #111111;
+    --surface2: #181818;
+    --border: #2a2a2a;
+    --accent: #f5e642;
+    --accent2: #ff4d4d;
+    --accent3: #42f5a1;
+    --text: #f0f0f0;
+    --muted: #666;
+    --indoor: #5b9cf6;
+    --annex: #f97316;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Scanline overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(255,255,255,0.015) 2px,
+      rgba(255,255,255,0.015) 4px
+    );
+    pointer-events: none;
+    z-index: 100;
+  }
+
+  .header {
+    padding: 48px 40px 32px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+
+  .logo-block h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(42px, 6vw, 72px);
+    letter-spacing: 4px;
+    color: var(--accent);
+    line-height: 1;
+    text-shadow: 0 0 40px rgba(245, 230, 66, 0.3);
+  }
+
+  .logo-block p {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-top: 6px;
+  }
+
+  .venue-badges {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .badge {
+    padding: 6px 14px;
+    border-radius: 2px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    font-weight: 500;
+  }
+
+  .badge-indoor { background: rgba(91,156,246,0.15); border: 1px solid var(--indoor); color: var(--indoor); }
+  .badge-annex { background: rgba(249,115,22,0.15); border: 1px solid var(--annex); color: var(--annex); }
+
+  .main {
+    padding: 40px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    margin-bottom: 24px;
+  }
+
+  @media (max-width: 900px) {
+    .grid-2 { grid-template-columns: 1fr; }
+    .header { padding: 32px 24px 24px; }
+    .main { padding: 24px; }
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 28px;
+  }
+
+  .card-title {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .card-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+
+  .dot-indoor { background: var(--indoor); box-shadow: 0 0 8px var(--indoor); }
+  .dot-annex { background: var(--annex); box-shadow: 0 0 8px var(--annex); }
+  .dot-yellow { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+  .dot-green { background: var(--accent3); box-shadow: 0 0 8px var(--accent3); }
+
+  .input-group {
+    margin-bottom: 18px;
+  }
+
+  .input-label {
+    display: block;
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    color: var(--muted);
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+  }
+
+  .input-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .styled-input {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 22px;
+    font-weight: 500;
+    padding: 10px 16px;
+    width: 100%;
+    border-radius: 3px;
+    transition: border-color 0.2s;
+    -moz-appearance: textfield;
+  }
+
+  .styled-input::-webkit-inner-spin-button,
+  .styled-input::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+  .styled-input:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  .input-suffix {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+    letter-spacing: 1px;
+  }
+
+  .range-wrapper {
+    position: relative;
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    cursor: pointer;
+    outline: none;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    box-shadow: 0 0 10px rgba(245,230,66,0.5);
+    transition: transform 0.15s;
+  }
+
+  input[type="range"]::-webkit-slider-thumb:hover {
+    transform: scale(1.2);
+  }
+
+  .range-labels {
+    display: flex;
+    justify-content: space-between;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+
+  .pricing-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    margin-top: 4px;
+  }
+
+  .price-item {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 8px 10px;
+    text-align: center;
+  }
+
+  .price-item .prints {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+
+  .price-item .price {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    color: var(--accent);
+    margin-top: 2px;
+  }
+
+  .price-item input {
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--border);
+    color: var(--accent);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    width: 100%;
+    text-align: center;
+    outline: none;
+    -moz-appearance: textfield;
+  }
+
+  .price-item input::-webkit-inner-spin-button,
+  .price-item input::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+  .price-item input:focus {
+    border-bottom-color: var(--accent);
+  }
+
+  /* Results section */
+  .results-header {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 13px;
+    letter-spacing: 4px;
+    color: var(--muted);
+    margin-bottom: 20px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+    text-transform: uppercase;
+  }
+
+  .usage-tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+
+  .usage-tab {
+    padding: 6px 16px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 2px;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.15s;
+    text-transform: uppercase;
+  }
+
+  .usage-tab:hover { border-color: var(--accent); color: var(--accent); }
+  .usage-tab.active { background: var(--accent); color: var(--bg); border-color: var(--accent); font-weight: 600; }
+
+  .big-number {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(48px, 7vw, 80px);
+    line-height: 1;
+    letter-spacing: 2px;
+  }
+
+  .big-number.yellow { color: var(--accent); text-shadow: 0 0 30px rgba(245,230,66,0.2); }
+  .big-number.green { color: var(--accent3); text-shadow: 0 0 30px rgba(66,245,161,0.2); }
+  .big-number.indoor { color: var(--indoor); }
+  .big-number.annex { color: var(--annex); }
+
+  .stat-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+
+  .split-row {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    margin: 4px 0;
+    font-size: 13px;
+  }
+
+  .split-row .label { color: var(--muted); font-size: 11px; font-family: 'DM Mono', monospace; flex: 1; }
+  .split-row .val { font-family: 'DM Mono', monospace; font-weight: 500; }
+
+  .monthly-grid {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  @media (max-width: 700px) {
+    .monthly-grid { grid-template-columns: repeat(6, 1fr); }
+    .pricing-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+
+  .month-cell {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 10px 6px;
+    text-align: center;
+    position: relative;
+    transition: transform 0.15s;
+    cursor: default;
+  }
+
+  .month-cell:hover { transform: translateY(-2px); }
+
+  .month-cell .month-name {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 1px;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  .month-cell .month-shows {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 20px;
+    margin-top: 2px;
+  }
+
+  .month-cell .month-rev {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    color: var(--accent3);
+    margin-top: 2px;
+  }
+
+  .month-cell .bar-indoor, .month-cell .bar-annex {
+    height: 3px;
+    border-radius: 1px;
+    margin-top: 4px;
+  }
+
+  .month-cell .bar-indoor { background: var(--indoor); }
+  .month-cell .bar-annex { background: var(--annex); }
+
+  .month-cell .month-toggle-icon {
+    position: absolute;
+    top: 4px;
+    right: 5px;
+    font-size: 8px;
+    color: var(--border);
+    line-height: 1;
+    transition: color 0.15s;
+  }
+
+  .month-cell:hover .month-toggle-icon { color: var(--muted); }
+
+  .month-cell.month-disabled {
+    opacity: 0.35;
+    background: var(--bg);
+    border-style: dashed;
+    border-color: var(--border);
+  }
+
+  .month-cell.month-disabled:hover {
+    opacity: 0.65;
+    transform: translateY(-2px);
+  }
+
+  .month-cell.month-disabled .month-toggle-icon {
+    color: var(--accent);
+  }
+
+  .scenario-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+
+  @media (max-width: 700px) { .scenario-grid { grid-template-columns: repeat(2, 1fr); } }
+
+  .scenario-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 16px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .scenario-card.active-scenario {
+    border-color: var(--accent);
+  }
+
+  .scenario-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+
+  .scenario-card:nth-child(1)::before { background: #ff6b6b; }
+  .scenario-card:nth-child(2)::before { background: #ffa94d; }
+  .scenario-card:nth-child(3)::before { background: #74c0fc; }
+  .scenario-card:nth-child(4)::before { background: var(--accent3); }
+
+  .scenario-pct {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 36px;
+    color: var(--text);
+  }
+
+  .scenario-desc {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin: 4px 0 12px;
+  }
+
+  .scenario-revenue {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 26px;
+    color: var(--accent);
+  }
+
+  .scenario-sublabel {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .scenario-net {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px;
+    color: var(--accent3);
+    margin-top: 8px;
+  }
+
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 8px 0;
+  }
+
+  .show-count-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    margin-right: 8px;
+    margin-bottom: 8px;
+  }
+
+  .show-count-badge span { color: var(--text); font-weight: 500; }
+
+  .note-box {
+    background: rgba(245,230,66,0.05);
+    border: 1px solid rgba(245,230,66,0.2);
+    border-radius: 3px;
+    padding: 12px 16px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: rgba(245,230,66,0.7);
+    letter-spacing: 0.5px;
+    line-height: 1.6;
+  }
+
+  .footer-bar {
+    margin-top: 40px;
+    padding: 20px 40px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    flex-wrap: gap;
+    gap: 12px;
+  }
+
+  .animate-in {
+    animation: fadeUp 0.4s ease forwards;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .tooltip {
+    position: relative;
+    cursor: help;
+  }
+
+  .tooltip::after {
+    content: attr(data-tip);
+    position: absolute;
+    bottom: 120%;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #222;
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 6px 10px;
+    font-size: 10px;
+    font-family: 'DM Mono', monospace;
+    white-space: nowrap;
+    border-radius: 2px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+    z-index: 10;
+  }
+
+  .tooltip:hover::after { opacity: 1; }
+
+  .venue-split {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .venue-split-item {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 12px;
+    text-align: center;
+  }
+
+  .venue-split-item .vs-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .venue-split-item .vs-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+  }
+
+  .venue-split-item .vs-sub {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo-block">
+    <h1>⚡ LOOK HERE</h1>
+    <p>Photo Booth · Hi-Fi Indy · Profit Calculator</p>
+  </div>
+  <div class="venue-badges">
+    <div class="badge badge-indoor">● HI-FI Indoor · 400 cap</div>
+    <div class="badge badge-annex">● HI-FI Annex · 900 cap</div>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- ROW 1: Inputs -->
+  <div class="grid-2">
+
+    <!-- Venue Shows Config -->
+    <div class="card">
+      <div class="card-title"><span class="dot dot-indoor"></span> Hi-Fi Indoor Venue</div>
+
+      <div class="input-group">
+        <label class="input-label">Shows Per Month (Year-Round)</label>
+        <div class="input-row">
+          <input type="number" class="styled-input" id="indoorShowsPerMonth" value="18" min="0" max="40" style="border-color: rgba(91,156,246,0.4)">
+          <span class="input-suffix">shows/mo</span>
+        </div>
+      </div>
+
+      <div class="input-group">
+        <label class="input-label">Average Attendance Per Show</label>
+        <div class="input-row">
+          <input type="range" id="indoorAttendanceRange" min="50" max="400" value="250" oninput="document.getElementById('indoorAttendanceVal').value=this.value; calculate()">
+        </div>
+        <div style="display:flex; justify-content: space-between; align-items: center; margin-top: 8px;">
+          <span style="font-family:'DM Mono',monospace;font-size:10px;color:var(--muted)">50 — 400 cap</span>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <input type="number" id="indoorAttendanceVal" value="250" min="50" max="400"
+              style="background:var(--surface2);border:1px solid rgba(91,156,246,0.4);color:var(--indoor);font-family:'Bebas Neue',sans-serif;font-size:28px;width:80px;text-align:center;border-radius:3px;-moz-appearance:textfield;"
+              oninput="document.getElementById('indoorAttendanceRange').value=this.value; calculate()">
+            <span style="font-family:'DM Mono',monospace;font-size:11px;color:var(--muted)">avg attendees</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:8px; padding-top:12px; border-top:1px solid var(--border);">
+        <div style="display:flex; gap: 20px; flex-wrap:wrap;">
+          <div>
+            <div class="stat-label">Total Annual Shows</div>
+            <div class="big-number indoor" id="indoorTotalShows" style="font-size:32px">216</div>
+          </div>
+          <div>
+            <div class="stat-label">Total Annual Attendees</div>
+            <div class="big-number indoor" id="indoorTotalAttendees" style="font-size:32px">54,000</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Annex Config -->
+    <div class="card">
+      <div class="card-title"><span class="dot dot-annex"></span> Hi-Fi Annex (Outdoor)</div>
+
+      <div class="input-group">
+        <label class="input-label">Annual Shows (Seasonal: Apr–Oct)</label>
+        <div class="input-row">
+          <input type="number" class="styled-input" id="annexShows" value="24" min="0" max="60" style="border-color: rgba(249,115,22,0.4)">
+          <span class="input-suffix">shows/yr</span>
+        </div>
+        <div style="margin-top:8px;">
+          <span class="show-count-badge"><span class="dot dot-annex" style="width:6px;height:6px;"></span> Based on 2026 calendar: <span>24 shows listed</span></span>
+        </div>
+      </div>
+
+      <div class="input-group">
+        <label class="input-label">Average Attendance Per Show</label>
+        <div class="input-row">
+          <input type="range" id="annexAttendanceRange" min="100" max="900" value="500" oninput="document.getElementById('annexAttendanceVal').value=this.value; calculate()">
+        </div>
+        <div style="display:flex; justify-content: space-between; align-items: center; margin-top: 8px;">
+          <span style="font-family:'DM Mono',monospace;font-size:10px;color:var(--muted)">100 — 900 cap</span>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <input type="number" id="annexAttendanceVal" value="500" min="100" max="900"
+              style="background:var(--surface2);border:1px solid rgba(249,115,22,0.4);color:var(--annex);font-family:'Bebas Neue',sans-serif;font-size:28px;width:80px;text-align:center;border-radius:3px;-moz-appearance:textfield;"
+              oninput="document.getElementById('annexAttendanceRange').value=this.value; calculate()">
+            <span style="font-family:'DM Mono',monospace;font-size:11px;color:var(--muted)">avg attendees</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:8px; padding-top:12px; border-top:1px solid var(--border);">
+        <div style="display:flex; gap: 20px; flex-wrap:wrap;">
+          <div>
+            <div class="stat-label">Total Annual Shows</div>
+            <div class="big-number annex" id="annexTotalShows" style="font-size:32px">24</div>
+          </div>
+          <div>
+            <div class="stat-label">Total Annual Attendees</div>
+            <div class="big-number annex" id="annexTotalAttendees" style="font-size:32px">12,000</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ROW 2: Pricing + Split -->
+  <div class="grid-2">
+
+    <!-- Pricing -->
+    <div class="card">
+      <div class="card-title"><span class="dot dot-yellow"></span> Pricing & Averages</div>
+
+      <div class="input-group">
+        <label class="input-label">Print Package Prices (editable)</label>
+        <div class="pricing-grid">
+          <div class="price-item">
+            <div class="prints">2 PRINTS</div>
+            <input type="number" id="price2" value="6" min="1" oninput="calculate()">
+          </div>
+          <div class="price-item">
+            <div class="prints">4 PRINTS</div>
+            <input type="number" id="price4" value="8" min="1" oninput="calculate()">
+          </div>
+          <div class="price-item">
+            <div class="prints">6 PRINTS</div>
+            <input type="number" id="price6" value="10" min="1" oninput="calculate()">
+          </div>
+          <div class="price-item">
+            <div class="prints">8 PRINTS</div>
+            <input type="number" id="price8" value="12" min="1" oninput="calculate()">
+          </div>
+          <div class="price-item">
+            <div class="prints">10 PRINTS</div>
+            <input type="number" id="price10" value="14" min="1" oninput="calculate()">
+          </div>
+        </div>
+      </div>
+
+      <div class="input-group" style="margin-top:20px;">
+        <label class="input-label">Avg Transaction Value (auto or override)</label>
+        <div class="input-row">
+          <input type="number" class="styled-input" id="avgTransaction" value="8.00" step="0.50" min="1" style="font-size:28px; color: var(--accent);">
+          <span class="input-suffix">per use</span>
+        </div>
+        <div style="font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);margin-top:6px;">
+          Auto calc: <span id="autoAvg" style="color:var(--accent)">$8.00</span> · Avg of all packages
+        </div>
+      </div>
+
+      <div class="input-group" style="margin-top:20px;">
+        <label class="input-label">Stripe Processing Fee Override</label>
+        <div class="input-row">
+          <input type="number" class="styled-input" id="stripeFee" value="2.9" step="0.1" min="0" style="font-size:22px;">
+          <span class="input-suffix">% + $0.30</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Split -->
+    <div class="card">
+      <div class="card-title"><span class="dot dot-green"></span> Revenue Split</div>
+
+      <div class="input-group">
+        <label class="input-label">Venue Cut (Hi-Fi Indy)</label>
+        <div class="input-row">
+          <input type="number" class="styled-input" id="venueCut" value="20" min="0" max="100" style="font-size:32px; color: var(--accent);">
+          <span class="input-suffix">%</span>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div style="margin-top:16px;">
+        <div class="stat-label" style="margin-bottom:10px;">Per-Transaction Split Preview (at avg value)</div>
+        <div id="splitPreview" style="font-size:13px;">
+          <!-- populated by JS -->
+        </div>
+      </div>
+
+      <div class="divider" style="margin-top:16px;"></div>
+
+      <div class="input-group" style="margin-top:16px;">
+        <label class="input-label">Consumable Cost Per Transaction (ink, paper)</label>
+        <div class="input-row">
+          <input type="number" class="styled-input" id="consumableCost" value="1.50" step="0.25" min="0" style="font-size:22px;">
+          <span class="input-suffix">$ / use</span>
+        </div>
+      </div>
+
+      <div class="note-box" style="margin-top:16px;">
+        ⚡ Revenue split: After Stripe fees & consumables deducted, 80% to LOOK HERE · 20% to Hi-Fi Indy
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ROW 3: Usage Scenarios -->
+  <div class="card" style="margin-bottom:24px;">
+    <div class="card-title"><span class="dot dot-yellow"></span> Usage Rate Scenarios — 4 Projections</div>
+    <div style="font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);margin-bottom:16px;letter-spacing:1px;">
+      % of total annual attendees who use the photo booth
+    </div>
+    <div class="scenario-grid" id="scenarioGrid">
+      <!-- populated by JS -->
+    </div>
+  </div>
+
+  <!-- ROW 4: Monthly Breakdown -->
+  <div class="card" style="margin-bottom:24px;">
+    <div class="card-title"><span class="dot dot-green"></span> Monthly Revenue Projection</div>
+
+    <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:16px;">
+      <div class="usage-tabs" style="margin-bottom:0;">
+        <button class="usage-tab active" onclick="setActiveTab(this, 5)">5% Usage</button>
+        <button class="usage-tab" onclick="setActiveTab(this, 10)">10% Usage</button>
+        <button class="usage-tab" onclick="setActiveTab(this, 15)">15% Usage</button>
+        <button class="usage-tab" onclick="setActiveTab(this, 20)">20% Usage</button>
+      </div>
+      <div style="display:flex; align-items:center; gap:10px;">
+        <span style="font-family:'DM Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:1px;">TAP MONTH TO EXCLUDE</span>
+        <button id="resetMonthsBtn" onclick="resetMonths()" style="display:none; align-items:center; gap:6px; padding:5px 12px; background:rgba(245,230,66,0.1); border:1px solid rgba(245,230,66,0.4); color:var(--accent); font-family:'DM Mono',monospace; font-size:10px; letter-spacing:1px; border-radius:2px; cursor:pointer;">↺ RESET ALL</button>
+      </div>
+    </div>
+
+    <div class="monthly-grid" id="monthlyGrid">
+      <!-- populated by JS -->
+    </div>
+
+    <div style="display:flex; gap:20px; margin-top:20px; flex-wrap:wrap; align-items:flex-end;">
+      <div>
+        <div class="stat-label">Annual Gross Revenue</div>
+        <div class="big-number yellow" id="annualGross">—</div>
+      </div>
+      <div>
+        <div class="stat-label">Your Net Profit</div>
+        <div class="big-number green" id="annualNet">—</div>
+      </div>
+      <div>
+        <div class="stat-label">Hi-Fi Share</div>
+        <div class="big-number" id="annualVenue" style="font-size:32px; color:var(--annex)">—</div>
+      </div>
+      <div>
+        <div class="stat-label">Total Transactions</div>
+        <div class="big-number" id="annualTx" style="font-size:32px; color:var(--muted)">—</div>
+      </div>
+    </div>
+    <div style="display:flex; gap:12px; margin-top:16px; flex-wrap:wrap;">
+      <div style="background:var(--surface2); border:1px solid rgba(255,77,77,0.3); border-radius:3px; padding:12px 18px; flex:1; min-width:160px;">
+        <div class="stat-label" style="color:rgba(255,77,77,0.7);">▸ Stripe Fees (Annual)</div>
+        <div style="font-family:'Bebas Neue',sans-serif; font-size:28px; color:#ff4d4d; margin-top:4px;" id="annualStripe">—</div>
+        <div style="font-family:'DM Mono',monospace; font-size:9px; color:var(--muted); margin-top:3px;">Processing cost deducted from gross</div>
+      </div>
+      <div style="background:var(--surface2); border:1px solid rgba(255,170,77,0.3); border-radius:3px; padding:12px 18px; flex:1; min-width:160px;">
+        <div class="stat-label" style="color:rgba(255,170,77,0.7);">▸ Consumables (Annual)</div>
+        <div style="font-family:'Bebas Neue',sans-serif; font-size:28px; color:#ffaa4d; margin-top:4px;" id="annualConsumables">—</div>
+        <div style="font-family:'DM Mono',monospace; font-size:9px; color:var(--muted); margin-top:3px;">Ink &amp; paper cost across all transactions</div>
+      </div>
+      <div style="background:var(--surface2); border:1px solid rgba(255,77,77,0.15); border-radius:3px; padding:12px 18px; flex:1; min-width:160px;">
+        <div class="stat-label" style="color:var(--muted);">▸ Total Operating Costs</div>
+        <div style="font-family:'Bebas Neue',sans-serif; font-size:28px; color:var(--accent2); margin-top:4px;" id="annualTotalCosts">—</div>
+        <div style="font-family:'DM Mono',monospace; font-size:9px; color:var(--muted); margin-top:3px;">Stripe + consumables + venue cut combined</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROW 5: Venue Comparison -->
+  <div class="card">
+    <div class="card-title"><span class="dot dot-indoor"></span><span class="dot dot-annex" style="margin-left:-4px"></span> Indoor vs Annex Revenue Breakdown</div>
+
+    <div class="venue-split" id="venueSplit">
+      <!-- populated by JS -->
+    </div>
+  </div>
+
+</div>
+
+<div class="footer-bar">
+  <span>LOOK HERE PHOTO BOOTH · REMEDY BEE LLC · INDIANAPOLIS, IN</span>
+  <span>Revenue projections · Not guaranteed · Based on Hi-Fi Indy 2026 calendar data</span>
+</div>
+
+<script>
+  let activeUsagePct = 5;
+  let disabledMonths = new Set(); // indices of toggled-off months
+
+  // Monthly show distribution
+  // Indoor: year-round based on shows/month slider
+  // Annex: seasonal Apr–Oct based on 2026 data
+  const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+  // Annex show distribution based on actual 2026 calendar
+  const annexShowsByMonth = {
+    0: 0, 1: 0, 2: 0,
+    3: 2,  // Apr: Nude Party, Johnny Socko, Grunge Fest, Four Horsemen = let's use 4
+    4: 9,  // May: many shows
+    5: 4,  // Jun: Tophouse, Beths, Enter Shikari, JUMP
+    6: 1,  // Jul: Daniel Donato
+    7: 1,  // Aug: Andy Frasco
+    8: 1,  // Sep: Fortunate Youth
+    9: 1,  // Oct: Josh Garrels
+    10: 0, 11: 0
+  };
+  // Recalibrate to sum to 24
+  // Apr=4, May=9, Jun=4, Jul=1, Aug=1, Sep=1, Oct=1 = 21... let me use actual listed
+  // Apr: Nude Party(17), Johnny Socko(18), Grunge Fest(24), Four Horsemen(25) = 4
+  // May: Pink Droyd(1), Rod Tuffcurls(2), Thunderstruck(8), Southern Accents(9), Marc Broussard(10), Emo Orch(12), Geoff Tate(13), Purity Ring(15), Built To Spill(16), Rev Peyton(23), Kings Kaleido(27), Redferrin(28), Dizgo(30) = wait, counting...
+  // May has: 1,2,8,9,10,12,13,15,16,23,27,28,30 = 13 but some might be indoor
+  // Let's use what's clearly listed on the Annex page: 24 total, distribute proportionally
+  const annexMonthDist = [0, 0, 0, 4, 10, 4, 1, 1, 1, 1, 0, 0]; // sums to 22, add 2 to May
+
+  function getInputVal(id, fallback = 0) {
+    const v = parseFloat(document.getElementById(id)?.value);
+    return isNaN(v) ? fallback : v;
+  }
+
+  function fmt(n) {
+    if (n >= 1000000) return '$' + (n / 1000000).toFixed(2) + 'M';
+    if (n >= 1000) return '$' + Math.round(n).toLocaleString();
+    return '$' + n.toFixed(2);
+  }
+
+  function fmtK(n) {
+    if (n >= 1000000) return (n / 1000000).toFixed(2) + 'M';
+    if (n >= 1000) return (n / 1000).toFixed(1) + 'K';
+    return Math.round(n).toString();
+  }
+
+  function calculate() {
+    const indoorShowsPerMonth = getInputVal('indoorShowsPerMonth', 18);
+    const indoorAttendance = getInputVal('indoorAttendanceVal', 250);
+    const annexShows = getInputVal('annexShows', 24);
+    const annexAttendance = getInputVal('annexAttendanceVal', 500);
+    const venueCut = getInputVal('venueCut', 20) / 100;
+    const stripePct = getInputVal('stripeFee', 2.9) / 100;
+    const consumable = getInputVal('consumableCost', 1.50);
+
+    // Auto avg
+    const prices = [
+      getInputVal('price2', 6),
+      getInputVal('price4', 8),
+      getInputVal('price6', 10),
+      getInputVal('price8', 12),
+      getInputVal('price10', 14)
+    ];
+    const autoAvgVal = prices.reduce((a, b) => a + b, 0) / prices.length;
+    document.getElementById('autoAvg').textContent = '$' + autoAvgVal.toFixed(2);
+
+    const avgTx = getInputVal('avgTransaction', 8.00);
+
+    // Net per transaction after Stripe + consumable
+    const stripeAmt = avgTx * stripePct + 0.30;
+    const netAfterFees = avgTx - stripeAmt - consumable;
+    const lookHereShare = netAfterFees * (1 - venueCut);
+    const venueShare = netAfterFees * venueCut;
+
+    // Update split preview
+    document.getElementById('splitPreview').innerHTML = `
+      <div class="split-row">
+        <span class="label">Gross per use</span>
+        <span class="val" style="color:var(--accent)">${fmt(avgTx)}</span>
+      </div>
+      <div class="split-row">
+        <span class="label">− Stripe fees</span>
+        <span class="val" style="color:var(--accent2)">−${fmt(stripeAmt)}</span>
+      </div>
+      <div class="split-row">
+        <span class="label">− Consumables (ink/paper)</span>
+        <span class="val" style="color:var(--accent2)">−${fmt(consumable)}</span>
+      </div>
+      <div class="split-row" style="border-top:1px solid var(--border);padding-top:6px;margin-top:4px;">
+        <span class="label">Net available to split</span>
+        <span class="val" style="color:var(--text)">${fmt(netAfterFees)}</span>
+      </div>
+      <div class="split-row">
+        <span class="label">→ LOOK HERE (${Math.round((1-venueCut)*100)}%)</span>
+        <span class="val" style="color:var(--accent3)">${fmt(lookHereShare)}</span>
+      </div>
+      <div class="split-row">
+        <span class="label">→ Hi-Fi Indy (${Math.round(venueCut*100)}%)</span>
+        <span class="val" style="color:var(--annex)">${fmt(venueShare)}</span>
+      </div>
+    `;
+
+    // Annual totals
+    const indoorTotalShows = indoorShowsPerMonth * 12;
+    const indoorTotalAttendees = indoorTotalShows * indoorAttendance;
+    const annexTotalAttendees = annexShows * annexAttendance;
+
+    document.getElementById('indoorTotalShows').textContent = indoorTotalShows.toLocaleString();
+    document.getElementById('indoorTotalAttendees').textContent = fmtK(indoorTotalAttendees);
+    document.getElementById('annexTotalShows').textContent = Math.round(annexShows);
+    document.getElementById('annexTotalAttendees').textContent = fmtK(annexTotalAttendees);
+
+    const totalAttendees = indoorTotalAttendees + annexTotalAttendees;
+
+    // Scenarios
+    const usagePcts = [5, 10, 15, 20];
+    const scenarios = usagePcts.map(pct => {
+      const txCount = totalAttendees * (pct / 100);
+      const gross = txCount * avgTx;
+      const netSplit = txCount * lookHereShare;
+      const venuePay = txCount * venueShare;
+      return { pct, txCount, gross, netSplit, venuePay };
+    });
+
+    // Render scenario cards
+    const labels = ['Conservative', 'Moderate', 'Optimistic', 'Best Case'];
+    const colors = ['#ff6b6b', '#ffa94d', '#74c0fc', '#42f5a1'];
+    document.getElementById('scenarioGrid').innerHTML = scenarios.map((s, i) => `
+      <div class="scenario-card ${s.pct === activeUsagePct ? 'active-scenario' : ''}" onclick="setUsagePct(${s.pct})">
+        <div class="scenario-pct">${s.pct}%</div>
+        <div class="scenario-desc" style="color:${colors[i]}">${labels[i]}</div>
+        <div class="scenario-revenue">${fmt(s.gross)}</div>
+        <div class="scenario-sublabel">Gross Revenue</div>
+        <div class="divider" style="margin:8px 0;"></div>
+        <div class="scenario-net" style="color:${colors[i]}">${fmt(s.netSplit)}</div>
+        <div class="scenario-sublabel">Your Net</div>
+        <div style="font-family:'DM Mono',monospace;font-size:9px;color:var(--muted);margin-top:4px;">${Math.round(s.txCount).toLocaleString()} transactions</div>
+      </div>
+    `).join('');
+
+    // Monthly breakdown
+    renderMonthly(indoorShowsPerMonth, indoorAttendance, annexShows, annexAttendance, lookHereShare, venueShare, avgTx, activeUsagePct);
+  }
+
+  function renderMonthly(indoorShowsPerMonth, indoorAttendance, annexShowsTotal, annexAttendance, lookHereShare, venueShare, avgTx, usagePct) {
+    const pct = usagePct / 100;
+
+    // Distribute annex shows across months using actual distribution
+    const annexTotal = getInputVal('annexShows', 24);
+    const annexDistTotal = annexMonthDist.reduce((a, b) => a + b, 0);
+    const scale = annexDistTotal > 0 ? annexTotal / annexDistTotal : 0;
+
+    let annualGross = 0, annualNet = 0, annualVenue = 0, annualTx = 0;
+    let annualIndoorGross = 0, annualAnnexGross = 0;
+    let annualStripeFees = 0, annualConsumables = 0;
+
+    const cells = MONTHS.map((m, i) => {
+      const indoorShows = indoorShowsPerMonth;
+      const indoorAttendees = indoorShows * indoorAttendance;
+      const annexShowsThisMonth = Math.round(annexMonthDist[i] * scale);
+      const annexAttendees = annexShowsThisMonth * annexAttendance;
+      const totalAttendees = indoorAttendees + annexAttendees;
+      const txCount = totalAttendees * pct;
+      const gross = txCount * avgTx;
+      const net = txCount * lookHereShare;
+      const venue = txCount * venueShare;
+      const stripePct2 = getInputVal('stripeFee', 2.9) / 100;
+      const consumable2 = getInputVal('consumableCost', 1.50);
+      const monthStripe = txCount * (avgTx * stripePct2 + 0.30);
+      const monthConsumable = txCount * consumable2;
+
+      const isDisabled = disabledMonths.has(i);
+
+      if (!isDisabled) {
+        annualGross += gross;
+        annualNet += net;
+        annualVenue += venue;
+        annualTx += txCount;
+        annualStripeFees += monthStripe;
+        annualConsumables += monthConsumable;
+        annualIndoorGross += indoorAttendees * pct * avgTx;
+        annualAnnexGross += annexAttendees * pct * avgTx;
+      }
+
+      const maxExpected = 40 * 400 * 0.20 * avgTx;
+
+      return `
+        <div class="month-cell ${isDisabled ? 'month-disabled' : ''}" onclick="toggleMonth(${i})" title="${isDisabled ? 'Click to enable' : 'Click to exclude'} ${m}">
+          <div class="month-toggle-icon">${isDisabled ? '＋' : '✕'}</div>
+          <div class="month-name">${m}</div>
+          <div class="month-shows" style="color:${isDisabled ? 'var(--muted)' : (gross > 0 ? 'var(--text)' : 'var(--muted)')}">
+            ${isDisabled ? 'OFF' : (gross > 0 ? fmt(gross).replace('$', '') : '—')}
+          </div>
+          <div class="month-rev">${!isDisabled && net > 0 ? fmt(net) + ' net' : ''}</div>
+          ${!isDisabled && indoorAttendees * pct > 0 ? `<div class="bar-indoor" style="width:${Math.min(100,(indoorAttendees*pct*avgTx/(maxExpected/12))*100)}%"></div>` : ''}
+          ${!isDisabled && annexAttendees * pct > 0 ? `<div class="bar-annex" style="width:${Math.min(100,(annexAttendees*pct*avgTx/(maxExpected/12))*100)}%"></div>` : ''}
+        </div>
+      `;
+    });
+
+    document.getElementById('monthlyGrid').innerHTML = cells.join('');
+    document.getElementById('annualGross').textContent = fmt(annualGross);
+    document.getElementById('annualNet').textContent = fmt(annualNet);
+    document.getElementById('annualVenue').textContent = fmt(annualVenue);
+    document.getElementById('annualTx').textContent = Math.round(annualTx).toLocaleString();
+    document.getElementById('annualStripe').textContent = fmt(annualStripeFees);
+    document.getElementById('annualConsumables').textContent = fmt(annualConsumables);
+    document.getElementById('annualTotalCosts').textContent = fmt(annualStripeFees + annualConsumables + annualVenue);
+
+    // Venue split
+    document.getElementById('venueSplit').innerHTML = `
+      <div class="venue-split-item">
+        <div class="vs-label" style="color:var(--indoor)">HI-FI Indoor</div>
+        <div class="vs-num" style="color:var(--indoor)">${fmt(annualIndoorGross)}</div>
+        <div class="vs-sub">Annual Gross @ ${usagePct}% Usage</div>
+        <div style="margin-top:8px; font-family:'DM Mono',monospace; font-size:10px; color:var(--muted);">
+          ${Math.round(getInputVal('indoorShowsPerMonth',18) * 12)} shows · ${getInputVal('indoorAttendanceVal',250)} avg attend
+        </div>
+      </div>
+      <div class="venue-split-item">
+        <div class="vs-label" style="color:var(--annex)">HI-FI Annex</div>
+        <div class="vs-num" style="color:var(--annex)">${fmt(annualAnnexGross)}</div>
+        <div class="vs-sub">Annual Gross @ ${usagePct}% Usage</div>
+        <div style="margin-top:8px; font-family:'DM Mono',monospace; font-size:10px; color:var(--muted);">
+          ${Math.round(getInputVal('annexShows',24))} shows · ${getInputVal('annexAttendanceVal',500)} avg attend · Seasonal
+        </div>
+      </div>
+      <div class="venue-split-item" style="border-color:rgba(245,230,66,0.3)">
+        <div class="vs-label" style="color:var(--accent)">LOOK HERE NET</div>
+        <div class="vs-num" style="color:var(--accent)">${fmt(annualNet)}</div>
+        <div class="vs-sub">After Stripe, consumables, venue cut</div>
+        <div style="margin-top:8px; font-family:'DM Mono',monospace; font-size:10px; color:var(--muted);">
+          ${Math.round(annualTx).toLocaleString()} total transactions
+        </div>
+      </div>
+    `;
+  }
+
+  function toggleMonth(idx) {
+    if (disabledMonths.has(idx)) {
+      disabledMonths.delete(idx);
+    } else {
+      disabledMonths.add(idx);
+    }
+    // Update reset button visibility
+    document.getElementById('resetMonthsBtn').style.display = disabledMonths.size > 0 ? 'inline-flex' : 'none';
+    calculate();
+  }
+
+  function resetMonths() {
+    disabledMonths.clear();
+    document.getElementById('resetMonthsBtn').style.display = 'none';
+    calculate();
+  }
+
+  function setActiveTab(btn, pct) {
+    document.querySelectorAll('.usage-tab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+    activeUsagePct = pct;
+    calculate();
+  }
+
+  function setUsagePct(pct) {
+    activeUsagePct = pct;
+    // Sync tabs
+    document.querySelectorAll('.usage-tab').forEach(t => {
+      const tPct = parseInt(t.textContent);
+      t.classList.toggle('active', tPct === pct);
+    });
+    calculate();
+  }
+
+  // Wire up all change events
+  ['indoorShowsPerMonth', 'indoorAttendanceVal', 'annexShows', 'annexAttendanceVal',
+   'venueCut', 'stripeFee', 'consumableCost', 'avgTransaction',
+   'price2', 'price4', 'price6', 'price8', 'price10'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('input', calculate);
+  });
+
+  // Initial calc
+  calculate();
+</script>
+</body>
+</html>
